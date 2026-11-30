@@ -989,6 +989,21 @@
         } catch (e) {}
       }, [blogPosts]);
 
+      // Tự động đồng bộ bài viết mới từ data/blog_posts.json (do MCP xuất bản)
+      useEffect(() => {
+        fetch('./data/blog_posts.json?t=' + Date.now())
+          .then(res => (res.ok ? res.json() : null))
+          .then(remotePosts => {
+            if (!Array.isArray(remotePosts) || remotePosts.length === 0) return;
+            setBlogPosts(prev => {
+              const existingSlugs = new Set((prev || []).map(p => p.slug || p.id));
+              const newOnes = remotePosts.filter(p => !existingSlugs.has(p.slug || p.id));
+              return newOnes.length > 0 ? [...newOnes, ...(prev || [])] : prev;
+            });
+          })
+          .catch(() => {});
+      }, []);
+
       // Save Cart to LocalStorage
       useEffect(() => {
         try {
