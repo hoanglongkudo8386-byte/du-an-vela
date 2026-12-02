@@ -995,9 +995,11 @@
           .then(res => (res.ok ? res.json() : null))
           .then(remotePosts => {
             if (!Array.isArray(remotePosts) || remotePosts.length === 0) return;
+            const now = Date.now();
+            const publishedRemote = remotePosts.filter(p => !p.publishAt || new Date(p.publishAt).getTime() <= now);
             setBlogPosts(prev => {
               const existingSlugs = new Set((prev || []).map(p => p.slug || p.id));
-              const newOnes = remotePosts.filter(p => !existingSlugs.has(p.slug || p.id));
+              const newOnes = publishedRemote.filter(p => !existingSlugs.has(p.slug || p.id));
               return newOnes.length > 0 ? [...newOnes, ...(prev || [])] : prev;
             });
           })
