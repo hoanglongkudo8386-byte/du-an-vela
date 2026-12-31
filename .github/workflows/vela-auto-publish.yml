@@ -1,0 +1,40 @@
+name: VELA Auto Publish (Cloud 24/7)
+
+on:
+  schedule:
+    # Chạy lúc 08:00 sáng giờ Việt Nam (01:00 UTC) mỗi ngày
+    - cron: '0 1 * * *'
+  workflow_dispatch: # Cho phép bấm chạy thủ công ngay trên GitHub
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run VELA Auto Publisher
+        env:
+          FB_WEBHOOK_URL: ${{ secrets.FB_WEBHOOK_URL }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+        run: node scripts/auto-publish.mjs
+
+      - name: Commit & Push changes if any
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "VELA Auto-Publisher Bot"
+            git config user.email "bot@vela.hoangthelong.io.vn"
+            git add data/blog_posts.json data/scheduled_posts.json
+            git commit -m "chore(auto-publish): publish scheduled posts $(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)"
+            git push origin HEAD
+          else
+            echo "Không có bài mới cần đăng hôm nay."
+          fi
